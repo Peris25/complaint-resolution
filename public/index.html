@@ -1,0 +1,307 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Complaint Resolution Tracker</title>
+  <style>
+    :root{
+      --bg:#f7f7fb;
+      --panel:#ffffff;
+      --text:#1f2937;
+      --muted:#6b7280;
+      --line:#e5e7eb;
+      --accent:#111827;
+      --green-bg:#dcfce7;
+      --green:#166534;
+      --red-bg:#fee2e2;
+      --red:#991b1b;
+      --amber-bg:#fef3c7;
+      --amber:#92400e;
+      --blue-bg:#dbeafe;
+      --blue:#1d4ed8;
+      --violet-bg:#ede9fe;
+      --violet:#6d28d9;
+      --shadow:0 10px 30px rgba(15,23,42,.08);
+      --radius:16px;
+    }
+
+    *{box-sizing:border-box}
+    body{margin:0;font-family:Arial,Helvetica,sans-serif;background:var(--bg);color:var(--text)}
+    .container{max-width:1280px;margin:0 auto;padding:24px}
+    .header{display:flex;justify-content:space-between;align-items:flex-start;gap:16px;margin-bottom:20px}
+    .header h1{margin:0;font-size:28px}
+    .header p{margin:6px 0 0;color:var(--muted)}
+    .pill{display:inline-flex;align-items:center;gap:8px;padding:8px 12px;border-radius:999px;background:#fff;border:1px solid var(--line);font-size:13px}
+    .tabs{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:20px}
+    .tab{border:1px solid var(--line);background:#fff;padding:10px 16px;border-radius:999px;cursor:pointer;font-size:14px}
+    .tab.active{background:var(--accent);color:#fff;border-color:var(--accent)}
+    .section{display:none}
+    .section.active{display:block}
+    .card{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow)}
+    .card.pad{padding:20px}
+    .grid{display:grid;gap:16px}
+    .grid-2{grid-template-columns:repeat(2,minmax(0,1fr))}
+    .grid-3{grid-template-columns:repeat(3,minmax(0,1fr))}
+    .group-title{font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);margin:18px 0 10px;font-weight:700}
+    .field{display:flex;flex-direction:column;gap:6px}
+    .field label{font-size:13px;color:var(--muted);font-weight:700}
+    .field input,.field select,.field textarea{width:100%;border:1px solid var(--line);border-radius:12px;padding:11px 12px;font-size:14px;background:#fff;color:var(--text)}
+    .field textarea{min-height:96px;resize:vertical}
+    .actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:18px}
+    button{cursor:pointer}
+    .btn-primary{background:var(--accent);color:#fff;border:0;padding:11px 16px;border-radius:12px;font-weight:700}
+    .btn-secondary{background:#fff;color:var(--text);border:1px solid var(--line);padding:11px 16px;border-radius:12px}
+    .btn-small{padding:7px 10px;border-radius:10px;border:1px solid var(--line);background:#fff;font-size:12px}
+    .btn-success{background:#166534;color:#fff;border:0;padding:7px 10px;border-radius:10px;font-size:12px}
+    .notice{margin-top:12px;padding:12px;border-radius:12px;font-size:14px;display:none}
+    .notice.ok{background:var(--green-bg);color:var(--green)}
+    .notice.err{background:var(--red-bg);color:var(--red)}
+    .stats{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:12px;margin-bottom:18px}
+    .stat{background:#fff;border:1px solid var(--line);border-radius:16px;padding:16px;box-shadow:var(--shadow)}
+    .stat .label{font-size:12px;color:var(--muted);margin-bottom:6px}
+    .stat .value{font-size:28px;font-weight:800}
+    .stat .sub{font-size:12px;color:var(--muted);margin-top:4px}
+    .toolbar{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-bottom:14px}
+    .toolbar input,.toolbar select{border:1px solid var(--line);border-radius:10px;padding:9px 10px;background:#fff}
+    .toolbar .spacer{margin-left:auto}
+    .table-wrap{overflow:auto;border:1px solid var(--line);border-radius:16px;background:#fff;box-shadow:var(--shadow)}
+    table{width:100%;border-collapse:collapse;min-width:1100px}
+    th,td{padding:12px 10px;border-bottom:1px solid var(--line);text-align:left;font-size:13px;vertical-align:top}
+    th{font-size:12px;color:var(--muted);background:#fafafa;text-transform:uppercase;letter-spacing:.04em}
+    tr:hover td{background:#fcfcff}
+    .badge{display:inline-flex;align-items:center;padding:4px 10px;border-radius:999px;font-size:12px;font-weight:700}
+    .status-open{background:var(--amber-bg);color:var(--amber)}
+    .status-progress{background:var(--blue-bg);color:var(--blue)}
+    .status-pending{background:var(--violet-bg);color:var(--violet)}
+    .status-resolved{background:var(--green-bg);color:var(--green)}
+    .sla-ok{background:var(--green-bg);color:var(--green)}
+    .sla-breach{background:var(--red-bg);color:var(--red)}
+    .priority-high{background:var(--red-bg);color:var(--red)}
+    .priority-medium{background:var(--amber-bg);color:var(--amber)}
+    .priority-low{background:var(--green-bg);color:var(--green)}
+    .tiny{font-size:12px;color:var(--muted)}
+    .mono{font-variant-numeric:tabular-nums}
+    .two-line strong{display:block;font-size:13px}
+    .two-line span{font-size:11px;color:var(--muted)}
+    .summary-grid{display:grid;grid-template-columns:1.2fr .8fr;gap:18px}
+    .list{display:flex;flex-direction:column;gap:10px}
+    .list-row{display:flex;justify-content:space-between;gap:14px;padding:12px 0;border-bottom:1px solid var(--line)}
+    .list-row:last-child{border-bottom:0}
+    .bar{height:8px;background:#eef2f7;border-radius:999px;overflow:hidden;width:160px}
+    .bar > div{height:100%;background:#4b5563}
+    .modal{position:fixed;inset:0;background:rgba(15,23,42,.45);display:none;align-items:center;justify-content:center;padding:20px;z-index:20}
+    .modal.show{display:flex}
+    .modal-card{width:min(720px,100%);background:#fff;border-radius:20px;border:1px solid var(--line);box-shadow:var(--shadow);padding:20px;max-height:88vh;overflow:auto}
+    .modal-header{display:flex;justify-content:space-between;align-items:center;margin-bottom:14px}
+    .history{display:flex;flex-direction:column;gap:10px;margin-top:16px}
+    .history-item{border:1px solid var(--line);border-radius:14px;padding:12px;background:#fafafa}
+    .history-item .top{display:flex;justify-content:space-between;gap:10px;margin-bottom:6px}
+    .empty{padding:30px;text-align:center;color:var(--muted)}
+    .loading{padding:30px;text-align:center;color:var(--muted)}
+    @media (max-width: 1100px){.stats,.grid-3,.grid-2,.summary-grid{grid-template-columns:1fr}.toolbar .spacer{display:none}}
+  </style>
+</head>
+<body>
+  <div class="container">
+    <div class="header">
+      <div>
+        <h1>Complaint Resolution Tracker</h1>
+        <p>Render-ready frontend. Data now comes from your backend API instead of browser local storage.</p>
+      </div>
+      <div class="pill"><strong>SLA target:</strong> 1 hour</div>
+    </div>
+
+    <div class="tabs">
+      <button class="tab active" data-tab="log">Log complaint</button>
+      <button class="tab" data-tab="tracker">All complaints</button>
+      <button class="tab" data-tab="summary">Summary</button>
+    </div>
+
+    <section id="tab-log" class="section active">
+      <div class="card pad">
+        <div class="grid grid-2">
+          <div>
+            <div class="group-title">Customer information</div>
+            <div class="grid grid-2">
+              <div class="field"><label>Customer name *</label><input id="f-name" type="text" placeholder="Full name"></div>
+              <div class="field"><label>Phone / email</label><input id="f-contact" type="text" placeholder="Contact"></div>
+              <div class="field"><label>Insurance company</label><input id="f-insurer" type="text" placeholder="Company name"></div>
+              <div class="field"><label>Assigned officer</label><input id="f-owner" type="text" placeholder="Staff member"></div>
+            </div>
+            <div class="group-title">Vehicle information</div>
+            <div class="grid grid-3">
+              <div class="field"><label>Registration number *</label><input id="f-reg" type="text" placeholder="KCA 123A"></div>
+              <div class="field"><label>Make</label><input id="f-make" type="text" placeholder="Toyota"></div>
+              <div class="field"><label>Model / year</label><input id="f-model" type="text" placeholder="Corolla 2019"></div>
+            </div>
+          </div>
+
+          <div>
+            <div class="group-title">Complaint details</div>
+            <div class="grid grid-2">
+              <div class="field"><label>Complaint date & time *</label><input id="f-date" type="datetime-local"></div>
+              <div class="field"><label>Status</label>
+                <select id="f-status">
+                  <option>Open</option>
+                  <option>In progress</option>
+                  <option>Pending customer</option>
+                  <option>Resolved</option>
+                </select>
+              </div>
+              <div class="field"><label>Category *</label>
+                <select id="f-category">
+                  <option value="">Select category</option>
+                  <option>Claims delay</option>
+                  <option>Valuation dispute</option>
+                  <option>Policy terms</option>
+                  <option>Service quality</option>
+                  <option>Documentation issue</option>
+                  <option>Premium dispute</option>
+                  <option>Other</option>
+                </select>
+              </div>
+              <div class="field"><label>Priority *</label>
+                <select id="f-priority">
+                  <option value="">Select priority</option>
+                  <option>High</option>
+                  <option>Medium</option>
+                  <option>Low</option>
+                </select>
+              </div>
+            </div>
+            <div class="field" style="margin-top:16px"><label>Complaint description</label><textarea id="f-description" placeholder="What exactly is the complaint?"></textarea></div>
+            <div class="field" style="margin-top:16px"><label>Initial note / action taken</label><textarea id="f-note" placeholder="First action or note"></textarea></div>
+          </div>
+        </div>
+        <div class="actions">
+          <button class="btn-primary" id="save-btn">Save complaint</button>
+          <button class="btn-secondary" id="clear-btn">Clear form</button>
+        </div>
+        <div id="form-notice" class="notice"></div>
+      </div>
+    </section>
+
+    <section id="tab-tracker" class="section">
+      <div id="stats" class="stats"></div>
+      <div class="toolbar">
+        <input id="search" type="text" placeholder="Search by client, reg, or ID">
+        <select id="filter-status"><option value="">All statuses</option><option>Open</option><option>In progress</option><option>Pending customer</option><option>Resolved</option></select>
+        <select id="filter-priority"><option value="">All priorities</option><option>High</option><option>Medium</option><option>Low</option></select>
+        <select id="filter-sla"><option value="">All SLA</option><option value="Within SLA">Within SLA</option><option value="Breached SLA">Breached SLA</option></select>
+        <button class="btn-secondary spacer" id="refresh-btn">Refresh</button>
+        <button class="btn-secondary" id="export-btn">Export CSV</button>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr><th>ID</th><th>Customer</th><th>Vehicle</th><th>Category</th><th>Priority</th><th>Status</th><th>Logged</th><th>Resolution time</th><th>SLA</th><th>Actions</th></tr>
+          </thead>
+          <tbody id="complaint-rows"><tr><td colspan="10" class="loading">Loading complaints…</td></tr></tbody>
+        </table>
+      </div>
+    </section>
+
+    <section id="tab-summary" class="section">
+      <div class="summary-grid">
+        <div class="card pad"><h3 style="margin-top:0">Performance overview</h3><div id="summary-main"></div></div>
+        <div class="card pad"><h3 style="margin-top:0">Top complaint categories</h3><div id="category-list"></div></div>
+      </div>
+    </section>
+  </div>
+
+  <div id="modal" class="modal">
+    <div class="modal-card">
+      <div class="modal-header">
+        <div><h3 id="modal-title" style="margin:0">Complaint details</h3><div id="modal-subtitle" class="tiny"></div></div>
+        <button class="btn-secondary" id="close-modal">Close</button>
+      </div>
+      <div class="grid grid-2">
+        <div class="field"><label>Update status</label><select id="u-status"><option>Open</option><option>In progress</option><option>Pending customer</option><option>Resolved</option></select></div>
+        <div class="field"><label>Assigned officer</label><input id="u-owner" type="text"></div>
+      </div>
+      <div class="field" style="margin-top:14px"><label>Resolution note / progress note</label><textarea id="u-note" placeholder="Add an update note"></textarea></div>
+      <div class="actions"><button class="btn-primary" id="save-update-btn">Save update</button><button class="btn-success" id="resolve-btn">Mark resolved now</button></div>
+      <div class="group-title">Complaint details</div>
+      <div id="detail-block"></div>
+      <div class="group-title">Status history</div>
+      <div id="history" class="history"></div>
+    </div>
+  </div>
+
+  <script>
+    const SLA_HOURS = 1;
+    let complaints = [];
+    let activeId = null;
+    let tickTimer = null;
+    async function api(path, options = {}) {
+      const response = await fetch(path, { headers: { 'Content-Type': 'application/json', ...(options.headers || {}) }, ...options });
+      if (!response.ok) {
+        let message = 'Request failed';
+        try { const data = await response.json(); message = data.error || message; } catch (_) {}
+        throw new Error(message);
+      }
+      if (response.status === 204) return null;
+      return response.json();
+    }
+    function nowIso(){ return new Date().toISOString(); }
+    function toLocalInputValue(date = new Date()) { const d = new Date(date.getTime() - date.getTimezoneOffset() * 60000); return d.toISOString().slice(0, 16); }
+    function formatDateTime(value) { if (!value) return '—'; return new Date(value).toLocaleString('en-GB', { day:'2-digit', month:'short', year:'numeric', hour:'2-digit', minute:'2-digit' }); }
+    function hoursBetween(start, end) { if (!start || !end) return 0; return (new Date(end) - new Date(start)) / 3600000; }
+    function elapsedText(start, end) { const ms = new Date(end || Date.now()) - new Date(start); const totalSec = Math.max(0, Math.floor(ms / 1000)); const h = Math.floor(totalSec / 3600); const m = Math.floor((totalSec % 3600) / 60); const s = totalSec % 60; return `${h}h ${String(m).padStart(2,'0')}m ${String(s).padStart(2,'0')}s`; }
+    function resolutionHours(c) { const end = c.resolved_at || nowIso(); return hoursBetween(c.complaint_at, end); }
+    function slaState(c) { return resolutionHours(c) <= SLA_HOURS ? 'Within SLA' : 'Breached SLA'; }
+    function badge(text, cls) { return `<span class="badge ${cls}">${text}</span>`; }
+    function statusBadge(status) { const cls = { 'Open':'status-open', 'In progress':'status-progress', 'Pending customer':'status-pending', 'Resolved':'status-resolved' }[status] || 'status-open'; return badge(status, cls); }
+    function priorityBadge(priority) { const cls = { 'High':'priority-high', 'Medium':'priority-medium', 'Low':'priority-low' }[priority] || 'priority-low'; return badge(priority, cls); }
+    function slaBadge(c) { return slaState(c) === 'Within SLA' ? badge('Within SLA', 'sla-ok') : badge('Breached SLA', 'sla-breach'); }
+    function showNotice(msg, type='ok') { const el = document.getElementById('form-notice'); el.className = `notice ${type}`; el.textContent = msg; el.style.display = 'block'; setTimeout(() => { el.style.display = 'none'; }, 3500); }
+    function clearForm() { ['f-name','f-contact','f-insurer','f-owner','f-reg','f-make','f-model','f-description','f-note'].forEach(id => document.getElementById(id).value = ''); ['f-category','f-priority'].forEach(id => document.getElementById(id).value = ''); document.getElementById('f-status').value = 'Open'; document.getElementById('f-date').value = toLocalInputValue(); }
+    async function loadComplaints() { try { complaints = await api('/api/complaints'); renderAll(); } catch (err) { document.getElementById('complaint-rows').innerHTML = `<tr><td colspan="10"><div class="empty">Could not load complaints: ${err.message}</div></td></tr>`; } }
+    async function saveComplaint() {
+      const payload = {
+        customer_name: document.getElementById('f-name').value.trim(),
+        contact: document.getElementById('f-contact').value.trim(),
+        insurer: document.getElementById('f-insurer').value.trim(),
+        assigned_officer: document.getElementById('f-owner').value.trim(),
+        registration_number: document.getElementById('f-reg').value.trim(),
+        make: document.getElementById('f-make').value.trim(),
+        model: document.getElementById('f-model').value.trim(),
+        complaint_at: document.getElementById('f-date').value ? new Date(document.getElementById('f-date').value).toISOString() : '',
+        category: document.getElementById('f-category').value,
+        priority: document.getElementById('f-priority').value,
+        status: document.getElementById('f-status').value,
+        description: document.getElementById('f-description').value.trim(),
+        initial_note: document.getElementById('f-note').value.trim()
+      };
+      if (!payload.customer_name || !payload.registration_number || !payload.complaint_at || !payload.category || !payload.priority) { showNotice('Please fill in all required fields: name, registration, complaint date, category, and priority.', 'err'); return; }
+      try { await api('/api/complaints', { method: 'POST', body: JSON.stringify(payload) }); clearForm(); await loadComplaints(); switchTab('tracker'); showNotice('Complaint saved successfully.', 'ok'); } catch (err) { showNotice(err.message, 'err'); }
+    }
+    function filteredComplaints() { const q = document.getElementById('search').value.trim().toLowerCase(); const status = document.getElementById('filter-status').value; const priority = document.getElementById('filter-priority').value; const sla = document.getElementById('filter-sla').value; return complaints.filter(c => { const hay = `${c.id} ${c.customer_name} ${c.registration_number}`.toLowerCase(); if (q && !hay.includes(q)) return false; if (status && c.status !== status) return false; if (priority && c.priority !== priority) return false; if (sla && slaState(c) !== sla) return false; return true; }); }
+    function renderStats() { const total = complaints.length; const open = complaints.filter(c => c.status === 'Open').length; const inProgress = complaints.filter(c => c.status === 'In progress').length; const resolved = complaints.filter(c => c.status === 'Resolved'); const within = resolved.filter(c => slaState(c) === 'Within SLA').length; const breached = complaints.filter(c => slaState(c) === 'Breached SLA').length; const avg = resolved.length ? (resolved.reduce((sum,c) => sum + resolutionHours(c), 0) / resolved.length).toFixed(2) + 'h' : '—'; document.getElementById('stats').innerHTML = `<div class="stat"><div class="label">Total complaints</div><div class="value">${total}</div></div><div class="stat"><div class="label">Open</div><div class="value">${open}</div></div><div class="stat"><div class="label">In progress</div><div class="value">${inProgress}</div></div><div class="stat"><div class="label">Resolved within SLA</div><div class="value">${within}</div><div class="sub">1-hour target met</div></div><div class="stat"><div class="label">Breached SLA</div><div class="value">${breached}</div><div class="sub">Open or resolved late</div></div><div class="stat"><div class="label">Average resolution</div><div class="value">${avg}</div></div>`; }
+    function renderTable() { const rows = filteredComplaints(); const tbody = document.getElementById('complaint-rows'); if (!rows.length) { tbody.innerHTML = `<tr><td colspan="10"><div class="empty">No complaints found.</div></td></tr>`; return; } tbody.innerHTML = rows.map(c => { const res = c.status === 'Resolved' ? `${resolutionHours(c).toFixed(2)}h` : `<span class="mono">${elapsedText(c.complaint_at)}</span>`; return `<tr><td class="two-line"><strong>${c.id}</strong><span>${c.assigned_officer || 'Unassigned'}</span></td><td class="two-line"><strong>${c.customer_name}</strong><span>${c.contact || 'No contact'}</span></td><td class="two-line"><strong>${c.registration_number}</strong><span>${[c.make,c.model].filter(Boolean).join(' ') || '—'}</span></td><td>${c.category}</td><td>${priorityBadge(c.priority)}</td><td>${statusBadge(c.status)}</td><td>${formatDateTime(c.complaint_at)}</td><td class="mono">${res}</td><td>${slaBadge(c)}</td><td><button class="btn-small" onclick="openComplaint('${c.id}')">View / update</button></td></tr>`; }).join(''); }
+    function renderSummary() { if (!complaints.length) { document.getElementById('summary-main').innerHTML = '<div class="empty">No complaint data yet.</div>'; document.getElementById('category-list').innerHTML = '<div class="empty">No categories yet.</div>'; return; } const resolved = complaints.filter(c => c.status === 'Resolved'); const within = resolved.filter(c => slaState(c) === 'Within SLA').length; const breachRate = complaints.length ? ((complaints.filter(c => slaState(c) === 'Breached SLA').length / complaints.length) * 100).toFixed(0) : 0; const avg = resolved.length ? (resolved.reduce((sum,c) => sum + resolutionHours(c), 0) / resolved.length).toFixed(2) : '0.00'; const fastest = resolved.length ? Math.min(...resolved.map(c => resolutionHours(c))).toFixed(2) : '0.00'; const slowest = resolved.length ? Math.max(...resolved.map(c => resolutionHours(c))).toFixed(2) : '0.00'; document.getElementById('summary-main').innerHTML = `<div class="list"><div class="list-row"><strong>Total complaints</strong><span>${complaints.length}</span></div><div class="list-row"><strong>Resolved complaints</strong><span>${resolved.length}</span></div><div class="list-row"><strong>Resolved within 1-hour SLA</strong><span>${within}</span></div><div class="list-row"><strong>SLA breach rate</strong><span>${breachRate}%</span></div><div class="list-row"><strong>Average resolution time</strong><span>${avg} hours</span></div><div class="list-row"><strong>Fastest resolution</strong><span>${fastest} hours</span></div><div class="list-row"><strong>Slowest resolution</strong><span>${slowest} hours</span></div></div>`; const counts = {}; complaints.forEach(c => counts[c.category] = (counts[c.category] || 0) + 1); const top = Object.entries(counts).sort((a,b) => b[1] - a[1]); const max = top[0] ? top[0][1] : 1; document.getElementById('category-list').innerHTML = top.map(([name,count]) => `<div class="list-row"><div><div style="font-weight:700">${name}</div><div class="tiny">${count} complaint${count === 1 ? '' : 's'}</div></div><div style="display:flex;align-items:center;gap:10px"><div class="bar"><div style="width:${Math.round((count / max) * 100)}%"></div></div><strong>${count}</strong></div></div>`).join(''); }
+    function renderAll() { renderStats(); renderTable(); renderSummary(); }
+    async function openComplaint(id) { try { const c = await api(`/api/complaints/${id}`); activeId = id; document.getElementById('u-status').value = c.status; document.getElementById('u-owner').value = c.assigned_officer || ''; document.getElementById('u-note').value = ''; document.getElementById('modal-title').textContent = `${c.id} — ${c.customer_name}`; document.getElementById('modal-subtitle').textContent = `${c.registration_number} • ${c.category}`; document.getElementById('detail-block').innerHTML = `<div class="list"><div class="list-row"><strong>Current status</strong><span>${statusBadge(c.status)}</span></div><div class="list-row"><strong>Priority</strong><span>${priorityBadge(c.priority)}</span></div><div class="list-row"><strong>SLA</strong><span>${slaBadge(c)}</span></div><div class="list-row"><strong>Complaint logged</strong><span>${formatDateTime(c.complaint_at)}</span></div><div class="list-row"><strong>Current resolution time</strong><span class="mono">${c.status === 'Resolved' ? resolutionHours(c).toFixed(2) + 'h' : elapsedText(c.complaint_at)}</span></div><div class="list-row"><strong>Assigned officer</strong><span>${c.assigned_officer || 'Unassigned'}</span></div><div class="list-row"><strong>Description</strong><span style="max-width:55%;text-align:right">${c.description || '—'}</span></div></div>`; document.getElementById('history').innerHTML = c.updates && c.updates.length ? c.updates.slice().reverse().map(item => `<div class="history-item"><div class="top"><strong>${item.status}</strong><span class="tiny">${formatDateTime(item.created_at)}</span></div><div class="tiny" style="margin-bottom:6px">By: ${item.updated_by || 'System'}</div><div>${item.note || 'No note added.'}</div></div>`).join('') : '<div class="empty">No update history yet.</div>'; document.getElementById('modal').classList.add('show'); } catch (err) { showNotice(err.message, 'err'); } }
+    function closeModal() { document.getElementById('modal').classList.remove('show'); activeId = null; }
+    async function saveUpdate(forceResolve = false) { if (!activeId) return; const payload = { status: forceResolve ? 'Resolved' : document.getElementById('u-status').value, assigned_officer: document.getElementById('u-owner').value.trim(), note: document.getElementById('u-note').value.trim(), updated_by: document.getElementById('u-owner').value.trim() || 'System' }; try { await api(`/api/complaints/${activeId}/updates`, { method: 'POST', body: JSON.stringify(payload) }); await loadComplaints(); await openComplaint(activeId); } catch (err) { showNotice(err.message, 'err'); } }
+    function exportCSV() { const data = filteredComplaints(); const headers = ['ID','Customer Name','Contact','Insurance Company','Assigned Officer','Registration','Make','Model','Category','Priority','Status','Complaint Date','Resolved At','Resolution Hours','SLA','Description']; const lines = data.map(c => [c.id,c.customer_name,c.contact,c.insurer,c.assigned_officer,c.registration_number,c.make,c.model,c.category,c.priority,c.status,formatDateTime(c.complaint_at),c.resolved_at ? formatDateTime(c.resolved_at) : '',c.status === 'Resolved' ? resolutionHours(c).toFixed(2) : '',slaState(c),c.description].map(v => `"${String(v || '').replace(/"/g, '""')}"`).join(',')); const csv = [headers.join(','), ...lines].join('\n'); const blob = new Blob([csv], { type:'text/csv;charset=utf-8;' }); const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'complaint_resolution_tracker.csv'; a.click(); URL.revokeObjectURL(a.href); }
+    function switchTab(name) { document.querySelectorAll('.tab').forEach(btn => btn.classList.toggle('active', btn.dataset.tab === name)); document.querySelectorAll('.section').forEach(sec => sec.classList.remove('active')); document.getElementById(`tab-${name}`).classList.add('active'); if (name !== 'log') renderAll(); }
+    function startTicker() { if (tickTimer) clearInterval(tickTimer); tickTimer = setInterval(() => { if (document.getElementById('tab-tracker').classList.contains('active')) renderTable(); }, 1000); }
+    document.querySelectorAll('.tab').forEach(btn => btn.addEventListener('click', () => switchTab(btn.dataset.tab)));
+    document.getElementById('save-btn').addEventListener('click', saveComplaint);
+    document.getElementById('clear-btn').addEventListener('click', clearForm);
+    document.getElementById('refresh-btn').addEventListener('click', loadComplaints);
+    document.getElementById('export-btn').addEventListener('click', exportCSV);
+    document.getElementById('close-modal').addEventListener('click', closeModal);
+    document.getElementById('save-update-btn').addEventListener('click', () => saveUpdate(false));
+    document.getElementById('resolve-btn').addEventListener('click', () => saveUpdate(true));
+    document.getElementById('modal').addEventListener('click', e => { if (e.target.id === 'modal') closeModal(); });
+    ['search','filter-status','filter-priority','filter-sla'].forEach(id => document.getElementById(id).addEventListener('input', renderTable));
+    ['filter-status','filter-priority','filter-sla'].forEach(id => document.getElementById(id).addEventListener('change', renderTable));
+    document.getElementById('f-date').value = toLocalInputValue();
+    loadComplaints();
+    startTicker();
+  </script>
+</body>
+</html>
